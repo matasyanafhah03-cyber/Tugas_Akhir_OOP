@@ -19,7 +19,7 @@ class Database:
                     isbn TEXT PRIMARY KEY,
                     judul TEXT NOT NULL,
                     penulis TEXT NOT NULL,
-                    tersedia INTEGER NOT NULL DEFAULT 1
+                    status TEXT NOT NULL DEFAULT 'tersedia'
                 )
             """)
 
