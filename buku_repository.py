@@ -1,18 +1,21 @@
-
-
+from kontrak import RepositoriBuku
 from sqlite import Database
-from buku import Buku, TERSEDIA, DIPINJAM
+from buku import Buku, DIPINJAM
 
 
-class BukuRepository:
+class BukuRepository(RepositoriBuku):
     def __init__(self, database: Database):
         self.database = database
 
-    def tambah_buku(self, buku: Buku) -> None:
+    def simpan(self, buku: Buku):
         with self.database.koneksi() as conn:
             conn.execute("""
                 INSERT INTO buku (isbn, judul, penulis, status)
                 VALUES (?, ?, ?, ?)
+                ON CONFLICT(isbn) DO UPDATE SET
+                    judul = excluded.judul,
+                    penulis = excluded.penulis,
+                    status = excluded.status
             """, (
                 buku.isbn,
                 buku.judul,
@@ -20,7 +23,7 @@ class BukuRepository:
                 buku.status
             ))
 
-    def cari_buku(self, isbn: str):
+    def cari_isbn(self, isbn: str):
         with self.database.koneksi() as conn:
             cursor = conn.execute("""
                 SELECT isbn, judul, penulis, status
@@ -40,7 +43,7 @@ class BukuRepository:
 
         return buku
 
-    def semua_buku(self) -> list:
+    def semua(self):
         with self.database.koneksi() as conn:
             cursor = conn.execute("""
                 SELECT isbn, judul, penulis, status
@@ -61,12 +64,3 @@ class BukuRepository:
             daftar_buku.append(buku)
 
         return daftar_buku
-
-    def hapus_buku(self, isbn: str) -> bool:
-        with self.database.koneksi() as conn:
-            cursor = conn.execute("""
-                DELETE FROM buku
-                WHERE isbn = ?
-            """, (isbn,))
-
-            return cursor.rowcount > 0
