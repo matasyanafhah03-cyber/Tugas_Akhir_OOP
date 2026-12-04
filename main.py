@@ -1,16 +1,15 @@
-
 import sys
 
-from aturan.aturan_peminjaman import aturan_bawaan
+from aturan_peminjaman import aturan_bawaan
 from sqlite import Database
 
-from repositories.buku_repository import BukuRepository
-from repositories.anggota_repository import AnggotaRepository
-from repositories.transaksi_repository import TransaksiRepository
+from buku_repository import BukuRepository
+from anggota_repository import AnggotaRepository
+from transaksi_repository import TransaksiRepository
 
-from services.layanan_perpustakaan import LayananPerpustakaan
-from tampilan.menu_cli import MenuCLI
-from tampilan.penampil import KonsolPenampil
+from layanan_perpustakaan import LayananPerpustakaan
+from menu_cli import MenuCLI
+from penampil import KonsolPenampil
 
 
 def buat_layanan():
