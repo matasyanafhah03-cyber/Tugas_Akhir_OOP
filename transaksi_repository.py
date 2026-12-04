@@ -1,16 +1,30 @@
 
+from datetime import date
+
 from kontrak import RepositoriTransaksi
 from sqlite import Database
 from peminjaman import Peminjaman
 
 
 class TransaksiRepository(RepositoriTransaksi):
-    def __init__(self, database: Database):
+    def __init__(self, database, repo_buku, repo_anggota):
         self.database = database
+        self.repo_buku = repo_buku
+        self.repo_anggota = repo_anggota
 
-    def simpan(self, transaksi: Peminjaman):
+    def simpan(self, transaksi):
+        tanggal_pinjam = transaksi.tanggal_pinjam
+        tanggal_kembali = transaksi.tanggal_kembali
+
+        if isinstance(tanggal_pinjam, date):
+            tanggal_pinjam = tanggal_pinjam.isoformat()
+
+        if isinstance(tanggal_kembali, date):
+            tanggal_kembali = tanggal_kembali.isoformat()
+
         with self.database.koneksi() as conn:
-            conn.execute("""
+            conn.execute(
+                """
                 INSERT INTO peminjaman (
                     id_transaksi,
                     id_anggota,
@@ -26,28 +40,28 @@ class TransaksiRepository(RepositoriTransaksi):
                     tanggal_pinjam = excluded.tanggal_pinjam,
                     tanggal_kembali = excluded.tanggal_kembali,
                     status = excluded.status
-            """, (
-                transaksi.id_transaksi,
-                transaksi.anggota.id_anggota,
-                transaksi.buku.isbn,
-                transaksi.tanggal_pinjam.isoformat(),
-                transaksi.tanggal_kembali.isoformat()
-                if transaksi.tanggal_kembali else None,
-                transaksi.status
-            ))
+                """,
+                (
+                    transaksi.id_transaksi,
+                    transaksi.anggota.id_anggota,
+                    transaksi.buku.isbn,
+                    tanggal_pinjam,
+                    tanggal_kembali,
+                    transaksi.status
+                )
+            )
 
-    def cari_id(self, id_transaksi: str):
-        if not id_transaksi:
-            return None
-
+    def cari_id(self, id_transaksi):
         with self.database.koneksi() as conn:
-            cursor = conn.execute("""
+            cursor = conn.execute(
+                """
                 SELECT id_transaksi, id_anggota, isbn,
                        tanggal_pinjam, tanggal_kembali, status
                 FROM peminjaman
                 WHERE id_transaksi = ?
-            """, (id_transaksi.strip().upper(),))
-
+                """,
+                (id_transaksi,)
+            )
             data = cursor.fetchone()
 
         if data is None:
@@ -57,13 +71,13 @@ class TransaksiRepository(RepositoriTransaksi):
 
     def semua(self):
         with self.database.koneksi() as conn:
-            cursor = conn.execute("""
+            cursor = conn.execute(
+                """
                 SELECT id_transaksi, id_anggota, isbn,
                        tanggal_pinjam, tanggal_kembali, status
                 FROM peminjaman
-                ORDER BY id_transaksi
-            """)
-
+                """
+            )
             data_transaksi = cursor.fetchall()
 
         return [
@@ -72,26 +86,30 @@ class TransaksiRepository(RepositoriTransaksi):
         ]
 
     def _buat_transaksi(self, data):
-        from datetime import date
-        from buku_repository import BukuRepository
-        from anggota_repository import AnggotaRepository
+        id_transaksi, id_anggota, isbn, tanggal_pinjam, tanggal_kembali, status = data
 
-        repo_buku = BukuRepository(self.database)
-        repo_anggota = AnggotaRepository(self.database)
-
-        buku = repo_buku.cari_isbn(data[2])
-        anggota = repo_anggota.cari_id(data[1])
+        buku = self.repo_buku.cari_isbn(isbn)
+        anggota = self.repo_anggota.cari_id(id_anggota)
 
         if buku is None or anggota is None:
             return None
 
-        tanggal_pinjam = date.fromisoformat(data[3])
+        if tanggal_pinjam:
+            tanggal_pinjam = date.fromisoformat(tanggal_pinjam)
+
         transaksi = Peminjaman(
-            data[0], buku, anggota, tanggal_pinjam
+            id_transaksi,
+            buku,
+            anggota,
+            tanggal_pinjam
         )
 
-        if data[5] == Peminjaman.SELESAI:
-            tanggal_kembali = date.fromisoformat(data[4])
+        if status == Peminjaman.SELESAI:
+            if tanggal_kembali:
+                tanggal_kembali = date.fromisoformat(tanggal_kembali)
+
             transaksi.proses_pengembalian(tanggal_kembali)
+        else:
+            transaksi.proses_peminjaman()
 
         return transaksi
