@@ -1,3 +1,4 @@
+
 from kontrak import RepositoriBuku
 from sqlite import Database
 from buku import Buku, DIPINJAM
@@ -24,12 +25,15 @@ class BukuRepository(RepositoriBuku):
             ))
 
     def cari_isbn(self, isbn: str):
+        if not isbn:
+            return None
+
         with self.database.koneksi() as conn:
             cursor = conn.execute("""
                 SELECT isbn, judul, penulis, status
                 FROM buku
                 WHERE isbn = ?
-            """, (isbn,))
+            """, (isbn.strip(),))
 
             data = cursor.fetchone()
 
