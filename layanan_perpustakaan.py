@@ -1,8 +1,9 @@
 from datetime import date
-from models.buku import Buku
-from models.anggota import Anggota
-from models.peminjaman import Peminjaman
-from aturan.aturan_peminjaman import HasilPeriksa
+
+from buku import Buku
+from anggota import Anggota
+from peminjaman import Peminjaman
+from aturan_peminjaman import HasilPeriksa
 
 class HasilProses:
     def __init__(self, berhasil, pesan, data=None):
