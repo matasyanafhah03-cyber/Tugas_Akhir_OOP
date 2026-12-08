@@ -1,6 +1,6 @@
-from buku import Buku
-from anggota import Anggota
-from aturan_peminjaman import *
+
+from abc import ABC, abstractmethod
+from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
@@ -27,6 +27,7 @@ class AturanAnggotaTerdaftar(AturanPeminjaman):
     def periksa(self, anggota, buku, jumlah_pinjaman_aktif):
         if anggota is not None:
             return HasilPeriksa.ok()
+
         return HasilPeriksa.gagal("ID anggota tidak terdaftar")
 
 
@@ -34,6 +35,7 @@ class AturanBukuDitemukan(AturanPeminjaman):
     def periksa(self, anggota, buku, jumlah_pinjaman_aktif):
         if buku is not None:
             return HasilPeriksa.ok()
+
         return HasilPeriksa.gagal("Buku tidak ditemukan")
 
 
@@ -43,6 +45,7 @@ class AturanBukuTersedia(AturanPeminjaman):
             return HasilPeriksa.gagal(
                 f"Buku '{buku.judul}' sedang dipinjam"
             )
+
         return HasilPeriksa.ok()
 
 
@@ -55,6 +58,7 @@ class AturanBatasPinjam(AturanPeminjaman):
             return HasilPeriksa.gagal(
                 f"Anggota telah mencapai batas {self._maksimal} pinjaman"
             )
+
         return HasilPeriksa.ok()
 
 
