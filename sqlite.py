@@ -5,12 +5,18 @@ from contextlib import contextmanager
 class Database:
     def __init__(self, nama_file="perpustakaan.db"):
         self.nama_file = nama_file
+        self._conn_aktif = None   # terisi selama blok transaksi() berjalan
         self._buat_tabel()
 
     @contextmanager
     def koneksi(self):
-        """Buka koneksi, commit bila sukses, rollback bila error, lalu selalu ditutup."""
+        """Buka koneksi, commit bila sukses, rollback bila error, lalu selalu ditutup.
+        Bila sedang berada di dalam transaksi(), koneksi yang sama dipakai bersama."""
+        if self._conn_aktif is not None:
+            yield self._conn_aktif
+            return
         conn = sqlite3.connect(self.nama_file)
+        conn.execute("PRAGMA foreign_keys = ON")
         try:
             yield conn
             conn.commit()
@@ -19,6 +25,20 @@ class Database:
             raise
         finally:
             conn.close()
+
+    @contextmanager
+    def transaksi(self):
+        """Gabungkan beberapa operasi repositori menjadi satu transaksi atomik:
+        semuanya tersimpan, atau semuanya dibatalkan bila ada error."""
+        if self._conn_aktif is not None:   # sudah di dalam transaksi
+            yield
+            return
+        with self.koneksi() as conn:
+            self._conn_aktif = conn
+            try:
+                yield
+            finally:
+                self._conn_aktif = None
 
     @staticmethod
     def _kolom(conn, tabel):
@@ -54,7 +74,9 @@ class Database:
                     tanggal_kembali TEXT,
                     status TEXT,
                     jatuh_tempo TEXT,
-                    denda INTEGER NOT NULL DEFAULT 0
+                    denda INTEGER NOT NULL DEFAULT 0,
+                    FOREIGN KEY (id_anggota) REFERENCES anggota(id_anggota),
+                    FOREIGN KEY (isbn) REFERENCES buku(isbn)
                 )
             """)
 
