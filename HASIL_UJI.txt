@@ -29,6 +29,6 @@ test_pinjam_ulang_setelah_dibuka_ulang_ditolak (test_sqlite.TestSQLitePermanen.t
 test_status_dipinjam_dan_transaksi_aktif_tersimpan (test_sqlite.TestSQLitePermanen.test_status_dipinjam_dan_transaksi_aktif_tersimpan) ... ok
 
 ----------------------------------------------------------------------
-Ran 29 tests in 0.108s
+Ran 51 tests in 0.108s
 
 OK
