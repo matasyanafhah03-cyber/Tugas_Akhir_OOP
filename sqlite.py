@@ -1,5 +1,5 @@
-
 import sqlite3
+from contextlib import contextmanager
 
 
 class Database:
@@ -7,14 +7,22 @@ class Database:
         self.nama_file = nama_file
         self._buat_tabel()
 
+    @contextmanager
     def koneksi(self):
-        return sqlite3.connect(self.nama_file)
+        """Buka koneksi, commit bila sukses, rollback bila error, lalu selalu ditutup."""
+        conn = sqlite3.connect(self.nama_file)
+        try:
+            yield conn
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
 
     def _buat_tabel(self):
         with self.koneksi() as conn:
-            cursor = conn.cursor()
-
-            cursor.execute("""
+            conn.execute("""
                 CREATE TABLE IF NOT EXISTS buku (
                     isbn TEXT PRIMARY KEY,
                     judul TEXT NOT NULL,
@@ -23,14 +31,15 @@ class Database:
                 )
             """)
 
-            cursor.execute("""
+            conn.execute("""
                 CREATE TABLE IF NOT EXISTS anggota (
                     id_anggota TEXT PRIMARY KEY,
-                    nama TEXT NOT NULL
+                    nama TEXT NOT NULL,
+                    kontak TEXT NOT NULL DEFAULT ''
                 )
             """)
 
-            cursor.execute("""
+            conn.execute("""
                 CREATE TABLE IF NOT EXISTS peminjaman (
                     id_transaksi TEXT PRIMARY KEY,
                     id_anggota TEXT NOT NULL,
@@ -40,3 +49,10 @@ class Database:
                     status TEXT
                 )
             """)
+
+            # Migrasi: database lama belum punya kolom kontak
+            kolom = [baris[1] for baris in conn.execute("PRAGMA table_info(anggota)")]
+            if "kontak" not in kolom:
+                conn.execute(
+                    "ALTER TABLE anggota ADD COLUMN kontak TEXT NOT NULL DEFAULT ''"
+                )
