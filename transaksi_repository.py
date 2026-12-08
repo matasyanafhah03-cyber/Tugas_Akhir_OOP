@@ -1,4 +1,3 @@
-
 from datetime import date
 
 from kontrak import RepositoriTransaksi
@@ -7,7 +6,7 @@ from peminjaman import Peminjaman
 
 
 class TransaksiRepository(RepositoriTransaksi):
-    def __init__(self, database, repo_buku, repo_anggota):
+    def __init__(self, database: Database, repo_buku, repo_anggota):
         self.database = database
         self.repo_buku = repo_buku
         self.repo_anggota = repo_anggota
@@ -26,12 +25,8 @@ class TransaksiRepository(RepositoriTransaksi):
             conn.execute(
                 """
                 INSERT INTO peminjaman (
-                    id_transaksi,
-                    id_anggota,
-                    isbn,
-                    tanggal_pinjam,
-                    tanggal_kembali,
-                    status
+                    id_transaksi, id_anggota, isbn,
+                    tanggal_pinjam, tanggal_kembali, status
                 )
                 VALUES (?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id_transaksi) DO UPDATE SET
@@ -47,11 +42,14 @@ class TransaksiRepository(RepositoriTransaksi):
                     transaksi.buku.isbn,
                     tanggal_pinjam,
                     tanggal_kembali,
-                    transaksi.status
-                )
+                    transaksi.status,
+                ),
             )
 
     def cari_id(self, id_transaksi):
+        if not id_transaksi:
+            return None
+
         with self.database.koneksi() as conn:
             cursor = conn.execute(
                 """
@@ -60,7 +58,7 @@ class TransaksiRepository(RepositoriTransaksi):
                 FROM peminjaman
                 WHERE id_transaksi = ?
                 """,
-                (id_transaksi,)
+                (id_transaksi.strip().upper(),),
             )
             data = cursor.fetchone()
 
@@ -76,17 +74,17 @@ class TransaksiRepository(RepositoriTransaksi):
                 SELECT id_transaksi, id_anggota, isbn,
                        tanggal_pinjam, tanggal_kembali, status
                 FROM peminjaman
+                ORDER BY id_transaksi
                 """
             )
             data_transaksi = cursor.fetchall()
 
-        return [
-            self._buat_transaksi(data)
-            for data in data_transaksi
-        ]
+        hasil = [self._buat_transaksi(d) for d in data_transaksi]
+        return [t for t in hasil if t is not None]
 
     def _buat_transaksi(self, data):
-        id_transaksi, id_anggota, isbn, tanggal_pinjam, tanggal_kembali, status = data
+        (id_transaksi, id_anggota, isbn,
+         tanggal_pinjam, tanggal_kembali, status) = data
 
         buku = self.repo_buku.cari_isbn(isbn)
         anggota = self.repo_anggota.cari_id(id_anggota)
@@ -94,22 +92,11 @@ class TransaksiRepository(RepositoriTransaksi):
         if buku is None or anggota is None:
             return None
 
-        if tanggal_pinjam:
-            tanggal_pinjam = date.fromisoformat(tanggal_pinjam)
+        tgl_pinjam = date.fromisoformat(tanggal_pinjam) if tanggal_pinjam else None
+        tgl_kembali = date.fromisoformat(tanggal_kembali) if tanggal_kembali else None
 
-        transaksi = Peminjaman(
-            id_transaksi,
-            buku,
-            anggota,
-            tanggal_pinjam
+        # Membangun ulang dari database: status buku sudah benar dari tabel buku,
+        # jadi TIDAK boleh memanggil proses_peminjaman()/proses_pengembalian() lagi.
+        return Peminjaman.pulihkan(
+            id_transaksi, buku, anggota, tgl_pinjam, tgl_kembali, status
         )
-
-        if status == Peminjaman.SELESAI:
-            if tanggal_kembali:
-                tanggal_kembali = date.fromisoformat(tanggal_kembali)
-
-            transaksi.proses_pengembalian(tanggal_kembali)
-        else:
-            transaksi.proses_peminjaman()
-
-        return transaksi
