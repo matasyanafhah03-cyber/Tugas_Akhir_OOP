@@ -5,7 +5,7 @@ class MenuCLI:
     def jalankan(self):
         while True:
             try:
-                print("\\n===== SISTEM PEMINJAMAN BUKU PERPUSTAKAAN =====")
+                print("\n===== SISTEM PEMINJAMAN BUKU PERPUSTAKAAN =====")
                 print("1. Tambah buku")
                 print("2. Lihat katalog")
                 print("3. Cari buku")
@@ -47,5 +47,5 @@ class MenuCLI:
                 else:
                     print(f"[GAGAL] Menu '{pilihan}' tidak tersedia")
             except (EOFError, KeyboardInterrupt):
-                print("\\nProgram dihentikan.")
+                print("\nProgram dihentikan.")
                 break
