@@ -34,3 +34,13 @@ class Peminjaman:
         self._buku.tandai_tersedia()
         self._tanggal_kembali = tanggal_kembali or date.today()
         self._status = self.SELESAI
+    @classmethod
+    def pulihkan(cls, id_transaksi, buku, anggota,
+                 tanggal_pinjam, tanggal_kembali, status):
+        """Bangun ulang transaksi dari penyimpanan tanpa mengubah status buku."""
+        if status not in (cls.AKTIF, cls.SELESAI):
+            raise ValueError(f"Status transaksi tidak valid: {status}")
+        transaksi = cls(id_transaksi, buku, anggota, tanggal_pinjam)
+        transaksi._tanggal_kembali = tanggal_kembali
+        transaksi._status = status
+        return transaksi
