@@ -1,5 +1,3 @@
-import unittest
-from datetime import date
 from models.buku import Buku, TERSEDIA, DIPINJAM
 from models.anggota import Anggota
 from models.peminjaman import Peminjaman
