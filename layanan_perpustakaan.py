@@ -1,3 +1,4 @@
+from contextlib import nullcontext
 from datetime import date
 
 from buku import Buku
@@ -27,13 +28,17 @@ class InfoDenda:
 
 class LayananPerpustakaan:
     def __init__(self, repo_buku, repo_anggota, repo_transaksi,
-                 daftar_aturan, hari_ini=date.today, kebijakan_denda=None):
+                 daftar_aturan, hari_ini=date.today, kebijakan_denda=None,
+                 unit_kerja=None):
         self._repo_buku = repo_buku
         self._repo_anggota = repo_anggota
         self._repo_transaksi = repo_transaksi
         self._daftar_aturan = list(daftar_aturan)
         self._hari_ini = hari_ini
         self._kebijakan_denda = kebijakan_denda or DendaPerHari()
+        # Pembungkus transaksi atomik (mis. Database.transaksi). Bawaan: tanpa pembungkus,
+        # sehingga repositori di memori tetap bisa dipakai.
+        self._unit_kerja = unit_kerja or nullcontext
 
     @property
     def kebijakan_denda(self):
@@ -113,9 +118,10 @@ class LayananPerpustakaan:
         tanggal = self._hari_ini()
         transaksi = Peminjaman(self._id_berikutnya(), buku, anggota, tanggal,
                                self._kebijakan_denda.jatuh_tempo(tanggal))
-        transaksi.proses_peminjaman()
-        self._repo_buku.simpan(buku)              # stok tersedia berkurang 1
-        self._repo_transaksi.simpan(transaksi)
+        with self._unit_kerja():                  # stok dan transaksi disimpan bersamaan
+            transaksi.proses_peminjaman()
+            self._repo_buku.simpan(buku)          # stok tersedia berkurang 1
+            self._repo_transaksi.simpan(transaksi)
         return HasilProses(True, f"Peminjaman berhasil dicatat ({transaksi.id_transaksi}), kembalikan paling lambat {transaksi.jatuh_tempo}", transaksi)
 
     def kembalikan_buku(self, id_transaksi, tanggal_kembali=None):
@@ -125,14 +131,17 @@ class LayananPerpustakaan:
         if transaksi.status != Peminjaman.AKTIF:
             return HasilProses(False, "Transaksi sudah selesai")
         tanggal = tanggal_kembali or self._hari_ini()
+        if tanggal > self._hari_ini():
+            return HasilProses(False, "Tanggal kembali tidak boleh melewati hari ini")
         terlambat = max(0, (tanggal - transaksi.jatuh_tempo).days)
         denda = self._kebijakan_denda.hitung(terlambat)
         try:
             transaksi.proses_pengembalian(tanggal, denda)
         except ValueError as e:
             return HasilProses(False, str(e))
-        self._repo_buku.simpan(transaksi.buku)    # stok tersedia bertambah 1
-        self._repo_transaksi.simpan(transaksi)
+        with self._unit_kerja():                  # stok dan transaksi disimpan bersamaan
+            self._repo_buku.simpan(transaksi.buku)    # stok tersedia bertambah 1
+            self._repo_transaksi.simpan(transaksi)
         pesan = f"Pengembalian '{transaksi.buku.judul}' berhasil"
         if denda > 0:
             pesan += f"; terlambat {terlambat} hari, denda {format_rupiah(denda)}"
