@@ -24,6 +24,7 @@ def buat_layanan(nama_db="perpustakaan.db"):
         repo_anggota,
         repo_transaksi,
         aturan_bawaan(),
+        unit_kerja=database.transaksi,
     )
 
 
