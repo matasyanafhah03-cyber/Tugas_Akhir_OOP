@@ -43,6 +43,7 @@ class AnggotaRepository(RepositoriAnggota):
                 """
                 SELECT id_anggota, nama
                 FROM anggota
+                ORDER BY nama
                 """
             )
 
