@@ -1,71 +1,49 @@
+from datetime import date
 
-from abc import ABC, abstractmethod
-from dataclasses import dataclass
-
-
-@dataclass(frozen=True)
-class HasilPeriksa:
-    lolos: bool
-    pesan: str = ""
-
-    @classmethod
-    def ok(cls):
-        return cls(True, "")
-
-    @classmethod
-    def gagal(cls, alasan):
-        return cls(False, alasan)
+from buku import Buku
+from anggota import Anggota
+from peminjaman import Peminjaman
+from aturan_peminjaman import HasilPeriksa
+from denda import DendaPerHari, format_rupiah
 
 
-class AturanPeminjaman(ABC):
-    @abstractmethod
-    def periksa(self, anggota, buku, jumlah_pinjaman_aktif) -> HasilPeriksa:
-        raise NotImplementedError
+class HasilProses:
+    def __init__(self, berhasil, pesan, data=None):
+        self.berhasil, self.pesan, self.data = berhasil, pesan, data
 
 
-class AturanAnggotaTerdaftar(AturanPeminjaman):
-    def periksa(self, anggota, buku, jumlah_pinjaman_aktif):
-        if anggota is not None:
-            return HasilPeriksa.ok()
+class InfoDenda:
+    def __init__(self, transaksi, hari_terlambat, denda):
+        self.transaksi = transaksi
+        self.hari_terlambat = hari_terlambat
+        self.denda = denda
 
-        return HasilPeriksa.gagal("ID anggota tidak terdaftar")
-
-
-class AturanBukuDitemukan(AturanPeminjaman):
-    def periksa(self, anggota, buku, jumlah_pinjaman_aktif):
-        if buku is not None:
-            return HasilPeriksa.ok()
-
-        return HasilPeriksa.gagal("Buku tidak ditemukan")
+    @property
+    def keterangan(self):
+        if self.transaksi.status == Peminjaman.AKTIF:
+            return "belum dikembalikan (denda terus bertambah)"
+        return "sudah dikembalikan"
 
 
-class AturanBukuTersedia(AturanPeminjaman):
-    def periksa(self, anggota, buku, jumlah_pinjaman_aktif):
-        if buku is not None and not buku.tersedia():
-            return HasilPeriksa.gagal(
-                f"Buku '{buku.judul}' sedang dipinjam"
-            )
+class LayananPerpustakaan:
+    def __init__(self, repo_buku, repo_anggota, repo_transaksi,
+                 daftar_aturan, hari_ini=date.today, kebijakan_denda=None):
+        self._repo_buku = repo_buku
+        self._repo_anggota = repo_anggota
+        self._repo_transaksi = repo_transaksi
+        self._daftar_aturan = list(daftar_aturan)
+        self._hari_ini = hari_ini
+        self._kebijakan_denda = kebijakan_denda or DendaPerHari()
 
-        return HasilPeriksa.ok()
+    @property
+    def kebijakan_denda(self):
+        return self._kebijakan_denda
 
-
-class AturanBatasPinjam(AturanPeminjaman):
-    def __init__(self, maksimal=3):
-        self._maksimal = maksimal
-
-    def periksa(self, anggota, buku, jumlah_pinjaman_aktif):
-        if anggota is not None and jumlah_pinjaman_aktif >= self._maksimal:
-            return HasilPeriksa.gagal(
-                f"Anggota telah mencapai batas {self._maksimal} pinjaman"
-            )
-
-        return HasilPeriksa.ok()
-
-
-def aturan_bawaan():
-    return [
-        AturanAnggotaTerdaftar(),
-        AturanBukuDitemukan(),
-        AturanBukuTersedia(),
-        AturanBatasPinjam(3)
-    ]
+    # ---------- Buku ----------
+    def tambah_buku(self, isbn, judul, penulis, jumlah=1):
+        try:
+            buku = Buku(isbn, judul, penulis, jumlah)
+            if self._repo_buku.cari_isbn(buku.isbn):
+                return HasilProses(False, f"ISBN {buku.isbn} sudah terdaftar (gunakan menu tambah stok)")
+            self._repo_buku.simpan(buku)
+            return HasilProses(True, f"Buku '{buku.judul}' berhasil di
