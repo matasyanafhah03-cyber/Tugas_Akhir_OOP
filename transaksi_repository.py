@@ -1,98 +1,102 @@
 from datetime import date
 
-from buku import Buku
-from anggota import Anggota
+from kontrak import RepositoriTransaksi
+from sqlite import Database
 from peminjaman import Peminjaman
-from aturan_peminjaman import HasilPeriksa
 
-class HasilProses:
-    def __init__(self, berhasil, pesan, data=None):
-        self.berhasil, self.pesan, self.data = berhasil, pesan, data
 
-class LayananPerpustakaan:
-    def __init__(self, repo_buku, repo_anggota, repo_transaksi,
-                 daftar_aturan, hari_ini=date.today):
-        self._repo_buku = repo_buku
-        self._repo_anggota = repo_anggota
-        self._repo_transaksi = repo_transaksi
-        self._daftar_aturan = list(daftar_aturan)
-        self._hari_ini = hari_ini
+class TransaksiRepository(RepositoriTransaksi):
+    def __init__(self, database: Database, repo_buku, repo_anggota):
+        self.database = database
+        self.repo_buku = repo_buku
+        self.repo_anggota = repo_anggota
 
-    def tambah_buku(self, isbn, judul, penulis):
-        try:
-            buku = Buku(isbn, judul, penulis)
-            if self._repo_buku.cari_isbn(buku.isbn):
-                return HasilProses(False, f"ISBN {buku.isbn} sudah terdaftar")
-            self._repo_buku.simpan(buku)
-            return HasilProses(True, f"Buku '{buku.judul}' berhasil ditambahkan", buku)
-        except (ValueError, AttributeError) as e:
-            return HasilProses(False, str(e))
+    def simpan(self, transaksi):
+        tanggal_pinjam = transaksi.tanggal_pinjam
+        tanggal_kembali = transaksi.tanggal_kembali
 
-    def tambah_anggota(self, id_anggota, nama, kontak=""):
-        try:
-            anggota = Anggota(id_anggota, nama, kontak)
-            if self._repo_anggota.cari_id(anggota.id_anggota):
-                return HasilProses(False, f"ID anggota {anggota.id_anggota} sudah terdaftar")
-            self._repo_anggota.simpan(anggota)
-            return HasilProses(True, f"Anggota '{anggota.nama}' berhasil ditambahkan", anggota)
-        except (ValueError, AttributeError) as e:
-            return HasilProses(False, str(e))
+        if isinstance(tanggal_pinjam, date):
+            tanggal_pinjam = tanggal_pinjam.isoformat()
 
-    def cari_buku(self, kata_kunci):
-        k = (kata_kunci or "").lower()
-        return [b for b in self._repo_buku.semua()
-                if k in b.isbn.lower() or k in b.judul.lower() or k in b.penulis.lower()]
+        if isinstance(tanggal_kembali, date):
+            tanggal_kembali = tanggal_kembali.isoformat()
 
-    def daftar_buku(self): return self._repo_buku.semua()
-    def daftar_anggota(self): return self._repo_anggota.semua()
+        with self.database.koneksi() as conn:
+            conn.execute(
+                """
+                INSERT INTO peminjaman (
+                    id_transaksi, id_anggota, isbn,
+                    tanggal_pinjam, tanggal_kembali, status
+                )
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(id_transaksi) DO UPDATE SET
+                    id_anggota = excluded.id_anggota,
+                    isbn = excluded.isbn,
+                    tanggal_pinjam = excluded.tanggal_pinjam,
+                    tanggal_kembali = excluded.tanggal_kembali,
+                    status = excluded.status
+                """,
+                (
+                    transaksi.id_transaksi,
+                    transaksi.anggota.id_anggota,
+                    transaksi.buku.isbn,
+                    tanggal_pinjam,
+                    tanggal_kembali,
+                    transaksi.status,
+                ),
+            )
 
-    def cek_ketersediaan(self, isbn):
-        buku = self._repo_buku.cari_isbn(isbn)
-        if buku is None: return HasilProses(False, "Buku tidak ditemukan")
-        return HasilProses(True, f"{buku.judul}: {buku.status}", buku)
+    def cari_id(self, id_transaksi):
+        if not id_transaksi:
+            return None
 
-    def _jumlah_pinjaman_aktif(self, anggota):
-        if anggota is None: return 0
-        return sum(1 for t in self._repo_transaksi.semua()
-                   if t.anggota.id_anggota == anggota.id_anggota and t.status == Peminjaman.AKTIF)
+        with self.database.koneksi() as conn:
+            cursor = conn.execute(
+                """
+                SELECT id_transaksi, id_anggota, isbn,
+                       tanggal_pinjam, tanggal_kembali, status
+                FROM peminjaman
+                WHERE id_transaksi = ?
+                """,
+                (id_transaksi.strip().upper(),),
+            )
+            data = cursor.fetchone()
 
-    def _id_berikutnya(self):
-        nomor = len(self._repo_transaksi.semua()) + 1
-        while self._repo_transaksi.cari_id(f"T{nomor:03d}") is not None: nomor += 1
-        return f"T{nomor:03d}"
+        if data is None:
+            return None
 
-    def catat_peminjaman(self, id_anggota, isbn):
-        anggota = self._repo_anggota.cari_id(id_anggota or "")
-        buku = self._repo_buku.cari_isbn(isbn or "")
-        aktif = self._jumlah_pinjaman_aktif(anggota)
-        for aturan in self._daftar_aturan:
-            hasil = aturan.periksa(anggota, buku, aktif)
-            if not isinstance(hasil, HasilPeriksa):
-                raise TypeError("Aturan peminjaman harus mengembalikan HasilPeriksa")
-            if not hasil.lolos:
-                return HasilProses(False, f"Peminjaman ditolak: {hasil.pesan}")
-        transaksi = Peminjaman(self._id_berikutnya(), buku, anggota, self._hari_ini())
-        transaksi.proses_peminjaman()
-        self._repo_buku.simpan(buku)              # status buku "dipinjam" ikut tersimpan
-        self._repo_transaksi.simpan(transaksi)
-        return HasilProses(True, f"Peminjaman berhasil dicatat ({transaksi.id_transaksi})", transaksi)
+        return self._buat_transaksi(data)
 
-    def kembalikan_buku(self, id_transaksi):
-        transaksi = self._repo_transaksi.cari_id(id_transaksi or "")
-        if transaksi is None:
-            return HasilProses(False, "ID transaksi tidak ditemukan")
-        if transaksi.status != Peminjaman.AKTIF:
-            return HasilProses(False, "Transaksi sudah selesai")
-        transaksi.proses_pengembalian(self._hari_ini())
-        self._repo_buku.simpan(transaksi.buku)    # status buku kembali "tersedia"
-        self._repo_transaksi.simpan(transaksi)
-        return HasilProses(True, f"Pengembalian '{transaksi.buku.judul}' berhasil; buku kembali tersedia", transaksi)
+    def semua(self):
+        with self.database.koneksi() as conn:
+            cursor = conn.execute(
+                """
+                SELECT id_transaksi, id_anggota, isbn,
+                       tanggal_pinjam, tanggal_kembali, status
+                FROM peminjaman
+                ORDER BY id_transaksi
+                """
+            )
+            data_transaksi = cursor.fetchall()
 
-    def riwayat_transaksi(self):
-        return self._repo_transaksi.semua()
+        hasil = [self._buat_transaksi(d) for d in data_transaksi]
+        return [t for t in hasil if t is not None]
 
-    def riwayat_anggota(self, id_anggota):
-        anggota = self._repo_anggota.cari_id(id_anggota or "")
-        if anggota is None: return []
-        return [t for t in self._repo_transaksi.semua()
-                if t.anggota.id_anggota == anggota.id_anggota]
+    def _buat_transaksi(self, data):
+        (id_transaksi, id_anggota, isbn,
+         tanggal_pinjam, tanggal_kembali, status) = data
+
+        buku = self.repo_buku.cari_isbn(isbn)
+        anggota = self.repo_anggota.cari_id(id_anggota)
+
+        if buku is None or anggota is None:
+            return None
+
+        tgl_pinjam = date.fromisoformat(tanggal_pinjam) if tanggal_pinjam else None
+        tgl_kembali = date.fromisoformat(tanggal_kembali) if tanggal_kembali else None
+
+        # Membangun ulang dari database: status buku sudah benar dari tabel buku,
+        # jadi TIDAK boleh memanggil proses_peminjaman()/proses_pengembalian() lagi.
+        return Peminjaman.pulihkan(
+            id_transaksi, buku, anggota, tgl_pinjam, tgl_kembali, status
+        )
