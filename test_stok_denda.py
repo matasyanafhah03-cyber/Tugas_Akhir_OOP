@@ -84,12 +84,14 @@ class TestLayananStokDenda(unittest.TestCase):
 
     def test_kembali_tepat_waktu_tanpa_denda(self):
         t = self.l.catat_peminjaman("A001", "978-1").data
+        self.tanggal = date(2026, 12, 8)
         h = self.l.kembalikan_buku(t.id_transaksi, date(2026, 12, 8))
         self.assertTrue(h.berhasil)
         self.assertEqual(h.data.denda, 0)
 
     def test_terlambat_kena_denda_dan_tersimpan(self):
         t = self.l.catat_peminjaman("A001", "978-1").data
+        self.tanggal = date(2026, 12, 11)
         h = self.l.kembalikan_buku(t.id_transaksi, date(2026, 12, 11))  # telat 3 hari
         self.assertEqual(h.data.denda, 3000)
         self.assertIn("Rp3.000", h.pesan)
@@ -104,6 +106,7 @@ class TestLayananStokDenda(unittest.TestCase):
     def test_daftar_denda_termasuk_yang_belum_kembali(self):
         t1 = self.l.catat_peminjaman("A001", "978-1").data
         self.l.catat_peminjaman("A002", "978-1")
+        self.tanggal = date(2026, 12, 10)
         self.l.kembalikan_buku(t1.id_transaksi, date(2026, 12, 10))  # telat 2 hari
         self.tanggal = date(2026, 12, 13)                             # A002 telat 5 hari
         daftar = self.l.daftar_denda()
@@ -113,13 +116,14 @@ class TestLayananStokDenda(unittest.TestCase):
     def test_kebijakan_denda_bisa_diganti(self):
         layanan = LayananPerpustakaan(
             MemoriRepositoriBuku(), MemoriRepositoriAnggota(), MemoriRepositoriTransaksi(),
-            aturan_bawaan(), hari_ini=lambda: date(2026, 12, 1),
+            aturan_bawaan(), hari_ini=lambda: date(2026, 12, 6),
             kebijakan_denda=DendaPerHari(lama_pinjam_hari=3, tarif_per_hari=500))
         layanan.tambah_buku("1", "Judul", "Penulis")
         layanan.tambah_anggota("A1", "Nama", "")
-        t = layanan.catat_peminjaman("A1", "1").data
-        self.assertEqual(layanan.kembalikan_buku("T001", date(2026, 12, 6)).data.denda, 1000)
-        self.assertEqual(t.jatuh_tempo, date(2026, 12, 4))
+        t = layanan.catat_peminjaman("A1", "1").data      # dipinjam 2026-12-06
+        self.assertEqual(t.jatuh_tempo, date(2026, 12, 9))
+        layanan._hari_ini = lambda: date(2026, 12, 11)
+        self.assertEqual(layanan.kembalikan_buku("T001", date(2026, 12, 11)).data.denda, 1000)
 
     def test_format_rupiah(self):
         self.assertEqual(format_rupiah(12500), "Rp12.500")
