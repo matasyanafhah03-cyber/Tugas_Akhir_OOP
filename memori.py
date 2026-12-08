@@ -1,4 +1,4 @@
-from .kontrak import RepositoriBuku, RepositoriAnggota, RepositoriTransaksi
+from kontrak import RepositoriBuku, RepositoriAnggota, RepositoriTransaksi
 
 class MemoriRepositoriBuku(RepositoriBuku):
     def __init__(self): self._data = {}
