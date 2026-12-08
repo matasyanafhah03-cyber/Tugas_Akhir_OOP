@@ -73,26 +73,20 @@ class LayananPerpustakaan:
                 return HasilProses(False, f"Peminjaman ditolak: {hasil.pesan}")
         transaksi = Peminjaman(self._id_berikutnya(), buku, anggota, self._hari_ini())
         transaksi.proses_peminjaman()
+        self._repo_buku.simpan(buku)              # status buku "dipinjam" ikut tersimpan
         self._repo_transaksi.simpan(transaksi)
         return HasilProses(True, f"Peminjaman berhasil dicatat ({transaksi.id_transaksi})", transaksi)
 
     def kembalikan_buku(self, id_transaksi):
-    transaksi = self._repo_transaksi.cari_id(id_transaksi or "")
-
-    if transaksi is None:
-        return HasilProses(False, "ID transaksi tidak ditemukan")
-
-    if transaksi.status != Peminjaman.AKTIF:
-        return HasilProses(False, "Transaksi sudah selesai")
-
-    transaksi.proses_pengembalian(self._hari_ini())
-    self._repo_transaksi.simpan(transaksi)
-
-    return HasilProses(
-        True,
-        f"Buku berhasil dikembalikan ({transaksi.id_transaksi})",
-        transaksi
-    )
+        transaksi = self._repo_transaksi.cari_id(id_transaksi or "")
+        if transaksi is None:
+            return HasilProses(False, "ID transaksi tidak ditemukan")
+        if transaksi.status != Peminjaman.AKTIF:
+            return HasilProses(False, "Transaksi sudah selesai")
+        transaksi.proses_pengembalian(self._hari_ini())
+        self._repo_buku.simpan(transaksi.buku)    # status buku kembali "tersedia"
+        self._repo_transaksi.simpan(transaksi)
+        return HasilProses(True, f"Pengembalian '{transaksi.buku.judul}' berhasil; buku kembali tersedia", transaksi)
 
     def riwayat_transaksi(self):
         return self._repo_transaksi.semua()
