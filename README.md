@@ -42,7 +42,7 @@ Tugas_Akhir_OOP/
 ├── aturan_peminjaman.py       # aturan validasi peminjaman
 ├── kontrak.py                 # interface repositori (ABC)
 ├── memori.py                  # repositori di memori (dipakai untuk tes)
-├── sqlite.py                  # koneksi database & pembuatan/migrasi tabel
+├── sqlite.py                  # koneksi, transaksi atomik, pembuatan/migrasi tabel
 ├── buku_repository.py         # repositori SQLite untuk buku
 ├── anggota_repository.py      # repositori SQLite untuk anggota
 ├── transaksi_repository.py    # repositori SQLite untuk transaksi
@@ -52,7 +52,11 @@ Tugas_Akhir_OOP/
 ├── test_models.py
 ├── test_aturan.py
 ├── test_layanan.py
-└── test_sqlite.py
+├── test_sqlite.py
+├── test_stok_denda.py
+├── test_menu.py
+├── test_integritas.py         # tes atomik, foreign key, validasi tanggal
+└── HASIL_UJI.txt              # hasil `python -m unittest discover -v`
 ```
 
 ## Fitur
@@ -76,7 +80,12 @@ Satu ISBN bisa memiliki beberapa eksemplar. Setiap peminjaman mengurangi stok te
 - Lama pinjam: 7 hari sejak tanggal pinjam (jatuh tempo tercatat di setiap transaksi).
 - Denda: Rp1.000 per hari keterlambatan, dihitung saat buku dikembalikan dan disimpan di database.
 - Saat pengembalian, tanggal kembali boleh dikosongkan (berarti hari ini) atau diisi manual dengan format `YYYY-MM-DD`.
+- Tanggal kembali tidak boleh melewati hari ini (ditolak oleh sistem).
 - Aturan denda ada di kelas `DendaPerHari` yang mengimplementasikan `KebijakanDenda`. Lama pinjam dan tarif bisa diubah, atau kebijakan baru bisa dibuat, tanpa mengubah `LayananPerpustakaan` (prinsip Open/Closed dan Dependency Inversion).
+
+## Integritas data
+- Peminjaman dan pengembalian disimpan dalam satu transaksi database (`Database.transaksi()`): stok buku dan catatan transaksi tersimpan bersamaan atau dibatalkan bersamaan.
+- Tabel `peminjaman` memakai FOREIGN KEY ke `buku` dan `anggota` (`PRAGMA foreign_keys = ON`). Database lama yang dibuat sebelum versi ini tidak mendapat constraint tersebut; hapus `perpustakaan.db` jika ingin membuat ulang.
 
 ## Membatalkan input
 Setelah memilih menu, pengguna tidak harus menyelesaikan semua isian. Pada isian apa pun, pengguna bisa:
