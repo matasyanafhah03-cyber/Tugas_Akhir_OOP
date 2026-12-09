@@ -1,16 +1,32 @@
 import sys
-from aturan.aturan_peminjaman import aturan_bawaan
-from repositories.memori import (MemoriRepositoriBuku, MemoriRepositoriAnggota,
-                                 MemoriRepositoriTransaksi)
-from services.layanan_perpustakaan import LayananPerpustakaan
-from tampilan.menu_cli import MenuCLI
-from tampilan.penampil import KonsolPenampil
 
-def buat_layanan():
-    repo_buku = MemoriRepositoriBuku()
-    repo_anggota = MemoriRepositoriAnggota()
-    repo_transaksi = MemoriRepositoriTransaksi()
-    return LayananPerpustakaan(repo_buku, repo_anggota, repo_transaksi, aturan_bawaan())
+from aturan_peminjaman import aturan_bawaan
+from sqlite import Database
+
+from buku_repository import BukuRepository
+from anggota_repository import AnggotaRepository
+from transaksi_repository import TransaksiRepository
+
+from layanan_perpustakaan import LayananPerpustakaan
+from menu_cli import MenuCLI
+from penampil import KonsolPenampil
+
+
+def buat_layanan(nama_db="perpustakaan.db"):
+    database = Database(nama_db)
+
+    repo_buku = BukuRepository(database)
+    repo_anggota = AnggotaRepository(database)
+    repo_transaksi = TransaksiRepository(database, repo_buku, repo_anggota)
+
+    return LayananPerpustakaan(
+        repo_buku,
+        repo_anggota,
+        repo_transaksi,
+        aturan_bawaan(),
+        unit_kerja=database.transaksi,
+    )
+
 
 def isi_data_contoh(layanan):
     layanan.tambah_buku("978-602-0001-01-1", "Dasar Pemrograman Python", "Andi Pratama")
@@ -19,8 +35,12 @@ def isi_data_contoh(layanan):
     layanan.tambah_anggota("A001", "Matasya Nafhah Defrizal", "0815-5555-6666")
     layanan.tambah_anggota("A002", "Revian Bagas Maulana", "0812-1111-2222")
 
+
 if __name__ == "__main__":
     layanan = buat_layanan()
+
     if "--kosong" not in sys.argv:
-        isi_data_contoh(layanan)
+        if not layanan.daftar_buku() and not layanan.daftar_anggota():
+            isi_data_contoh(layanan)
+
     MenuCLI(layanan, KonsolPenampil()).jalankan()
