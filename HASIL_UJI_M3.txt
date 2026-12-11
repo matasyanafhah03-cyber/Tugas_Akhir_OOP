@@ -1,0 +1,52 @@
+Python 3.13.18
+test_anggota_terdaftar (tests.test_aturan.TestAturan.test_anggota_terdaftar) ... ok
+test_anggota_tidak_terdaftar (tests.test_aturan.TestAturan.test_anggota_tidak_terdaftar) ... ok
+test_batas_pinjam_tepat_di_batas (tests.test_aturan.TestAturan.test_batas_pinjam_tepat_di_batas) ... ok
+test_buku_ditemukan (tests.test_aturan.TestAturan.test_buku_ditemukan) ... ok
+test_buku_tidak_tersedia (tests.test_aturan.TestAturan.test_buku_tidak_tersedia) ... ok
+test_denda_per_hari (tests.test_aturan.TestKebijakanDenda.test_denda_per_hari) ... ok
+test_kebijakan_denda_bisa_diganti (tests.test_aturan.TestKebijakanDenda.test_kebijakan_denda_bisa_diganti) ... ok
+test_anggota_tidak_terdaftar_ditolak (tests.test_layanan.TestLayanan.test_anggota_tidak_terdaftar_ditolak) ... ok
+test_aturan_rusak_melanggar_kontrak (tests.test_layanan.TestLayanan.test_aturan_rusak_melanggar_kontrak) ... ok
+test_batas_pinjam_tiga (tests.test_layanan.TestLayanan.test_batas_pinjam_tiga) ... ok
+test_buku_sedang_dipinjam_ditolak (tests.test_layanan.TestLayanan.test_buku_sedang_dipinjam_ditolak) ... ok
+test_id_transaksi_salah (tests.test_layanan.TestLayanan.test_id_transaksi_salah) ... ok
+test_input_stok_tidak_valid (tests.test_layanan.TestLayanan.test_input_stok_tidak_valid) ... ok
+test_isbn_ganda_ditolak (tests.test_layanan.TestLayanan.test_isbn_ganda_ditolak) ... ok
+test_isbn_kosong_ditolak (tests.test_layanan.TestLayanan.test_isbn_kosong_ditolak) ... ok
+test_kembali_tepat_waktu_tanpa_denda (tests.test_layanan.TestLayanan.test_kembali_tepat_waktu_tanpa_denda) ... ok
+test_kembali_terlambat_kena_denda (tests.test_layanan.TestLayanan.test_kembali_terlambat_kena_denda) ... ok
+test_peminjaman_valid (tests.test_layanan.TestLayanan.test_peminjaman_valid) ... ok
+test_pengembalian_dan_riwayat (tests.test_layanan.TestLayanan.test_pengembalian_dan_riwayat) ... ok
+test_repositori_fake_dan_tanggal_injeksi (tests.test_layanan.TestLayanan.test_repositori_fake_dan_tanggal_injeksi) ... ok
+test_stok_dua_bisa_dipinjam_dua_kali (tests.test_layanan.TestLayanan.test_stok_dua_bisa_dipinjam_dua_kali) ... ok
+test_tambah_aturan_tanpa_ubah_layanan (tests.test_layanan.TestLayanan.test_tambah_aturan_tanpa_ubah_layanan) ... ok
+test_tambah_dan_cari_buku (tests.test_layanan.TestLayanan.test_tambah_dan_cari_buku) ... ok
+test_tambah_stok (tests.test_layanan.TestLayanan.test_tambah_stok) ... ok
+test_transaksi_aktif (tests.test_layanan.TestLayanan.test_transaksi_aktif) ... ok
+test_batal_saat_pinjam_lalu_lanjut_menu (tests.test_menu.TestMenuCLI.test_batal_saat_pinjam_lalu_lanjut_menu) ... ok
+test_batal_saat_tambah_buku (tests.test_menu.TestMenuCLI.test_batal_saat_tambah_buku) ... ok
+test_eof_tidak_traceback (tests.test_menu.TestMenuCLI.test_eof_tidak_traceback) ... ok
+test_isp_menu_katalog_cukup_dengan_kontrak_katalog (tests.test_menu.TestMenuCLI.test_isp_menu_katalog_cukup_dengan_kontrak_katalog) ... ok
+test_menu_tidak_valid_dan_judul_rapi (tests.test_menu.TestMenuCLI.test_menu_tidak_valid_dan_judul_rapi) ... ok
+test_buku_baru_tersedia (tests.test_models.TestModels.test_buku_baru_tersedia) ... ok
+test_isbn_kosong_ditolak (tests.test_models.TestModels.test_isbn_kosong_ditolak) ... ok
+test_jatuh_tempo_dan_hari_terlambat (tests.test_models.TestModels.test_jatuh_tempo_dan_hari_terlambat) ... ok
+test_pulihkan_status_tidak_dikenal_ditolak (tests.test_models.TestModels.test_pulihkan_status_tidak_dikenal_ditolak) ... ok
+test_pulihkan_tidak_mengubah_stok (tests.test_models.TestModels.test_pulihkan_tidak_mengubah_stok) ... ok
+test_siklus_peminjaman_pengembalian (tests.test_models.TestModels.test_siklus_peminjaman_pengembalian) ... ok
+test_status_tidak_bisa_diubah_langsung (tests.test_models.TestModels.test_status_tidak_bisa_diubah_langsung) ... ok
+test_stok_berkurang_dan_bertambah (tests.test_models.TestModels.test_stok_berkurang_dan_bertambah) ... ok
+test_stok_tidak_bisa_diubah_langsung (tests.test_models.TestModels.test_stok_tidak_bisa_diubah_langsung) ... ok
+test_stok_tidak_valid_ditolak (tests.test_models.TestModels.test_stok_tidak_valid_ditolak) ... ok
+test_buku_dan_anggota_tersimpan (tests.test_sqlite.TestSQLite.test_buku_dan_anggota_tersimpan) ... ok
+test_id_transaksi_berlanjut (tests.test_sqlite.TestSQLite.test_id_transaksi_berlanjut) ... ok
+test_lsp_memori_dan_sqlite_hasil_sama (tests.test_sqlite.TestSQLite.test_lsp_memori_dan_sqlite_hasil_sama) ... ok
+test_pengembalian_dan_denda_tersimpan (tests.test_sqlite.TestSQLite.test_pengembalian_dan_denda_tersimpan) ... ok
+test_pinjam_setelah_dibuka_ulang_tidak_crash (tests.test_sqlite.TestSQLite.test_pinjam_setelah_dibuka_ulang_tidak_crash) ... ok
+test_stok_tersimpan_dan_pinjam_ulang_ditolak (tests.test_sqlite.TestSQLite.test_stok_tersimpan_dan_pinjam_ulang_ditolak) ... ok
+
+----------------------------------------------------------------------
+Ran 46 tests in 0.046s
+
+OK

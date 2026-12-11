@@ -1,3 +1,4 @@
-perpustakaan.db
+data/
 __pycache__/
 *.pyc
+perpustakaan.db

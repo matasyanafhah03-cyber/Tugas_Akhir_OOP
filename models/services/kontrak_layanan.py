@@ -1,0 +1,39 @@
+"""Kontrak layanan yang dipecah per kebutuhan klien (ISP).
+
+MenuCLI hanya mengenal tiga kontrak kecil ini, bukan class konkret
+LayananPerpustakaan.
+"""
+from abc import ABC, abstractmethod
+
+
+class LayananKatalog(ABC):
+    @abstractmethod
+    def tambah_buku(self, isbn, judul, penulis, stok="1"): ...
+    @abstractmethod
+    def tambah_stok(self, isbn, jumlah): ...
+    @abstractmethod
+    def daftar_buku(self): ...
+    @abstractmethod
+    def cari_buku(self, kata_kunci): ...
+    @abstractmethod
+    def cek_ketersediaan(self, isbn): ...
+
+
+class LayananKeanggotaan(ABC):
+    @abstractmethod
+    def tambah_anggota(self, id_anggota, nama, kontak=""): ...
+    @abstractmethod
+    def daftar_anggota(self): ...
+
+
+class LayananTransaksi(ABC):
+    @abstractmethod
+    def catat_peminjaman(self, id_anggota, isbn): ...
+    @abstractmethod
+    def kembalikan_buku(self, id_transaksi): ...
+    @abstractmethod
+    def riwayat_transaksi(self): ...
+    @abstractmethod
+    def riwayat_anggota(self, id_anggota): ...
+    @abstractmethod
+    def transaksi_aktif(self): ...
