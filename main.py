@@ -12,6 +12,7 @@ from repositories.sqlite_repo import (SQLiteRepositoriBuku, SQLiteRepositoriAngg
 from services.layanan_perpustakaan import LayananPerpustakaan
 from tampilan.menu_cli import MenuCLI
 from tampilan.penampil import KonsolPenampil
+from tampilan.web_server import WebPerpustakaan
 
 LAMA_PINJAM_HARI = 7
 TARIF_DENDA_PER_HARI = 1000
@@ -61,7 +62,11 @@ def main(argv):
     if "--kosong" not in argv and not layanan.daftar_buku() and not layanan.daftar_anggota():
         isi_data_contoh(layanan)
     # objek layanan yang sama diberikan sebagai tiga kontrak terpisah (ISP)
-    MenuCLI(layanan, layanan, layanan, KonsolPenampil()).jalankan()
+    if "--web" in argv:
+        hari_ini = opsi.get("hari_ini", date.today)
+        WebPerpustakaan(layanan, layanan, layanan, hari_ini).jalankan(port=8000)
+    else:
+        MenuCLI(layanan, layanan, layanan, KonsolPenampil()).jalankan()
 
 
 if __name__ == "__main__":

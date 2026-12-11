@@ -45,8 +45,12 @@ test_lsp_memori_dan_sqlite_hasil_sama (tests.test_sqlite.TestSQLite.test_lsp_mem
 test_pengembalian_dan_denda_tersimpan (tests.test_sqlite.TestSQLite.test_pengembalian_dan_denda_tersimpan) ... ok
 test_pinjam_setelah_dibuka_ulang_tidak_crash (tests.test_sqlite.TestSQLite.test_pinjam_setelah_dibuka_ulang_tidak_crash) ... ok
 test_stok_tersimpan_dan_pinjam_ulang_ditolak (tests.test_sqlite.TestSQLite.test_stok_tersimpan_dan_pinjam_ulang_ditolak) ... ok
+test_halaman_utama_tampil (tests.test_web.TestTampilanWeb.test_halaman_utama_tampil) ... ok
+test_isp_web_katalog_cukup_dengan_kontrak_katalog (tests.test_web.TestTampilanWeb.test_isp_web_katalog_cukup_dengan_kontrak_katalog) ... ok
+test_katalog_lewat_api (tests.test_web.TestTampilanWeb.test_katalog_lewat_api) ... ok
+test_pinjam_tolak_kembali_lewat_api (tests.test_web.TestTampilanWeb.test_pinjam_tolak_kembali_lewat_api) ... ok
 
 ----------------------------------------------------------------------
-Ran 46 tests in 0.046s
+Ran 50 tests in 0.559s
 
 OK

@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Perpustakaan Kelompok 3</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: #f1f4f3; color: #1f2a2a; }
+  header { background: #0f4c5c; color: #fff; padding: 16px 32px; display: flex; align-items: center; justify-content: space-between; }
+  header h1 { margin: 0; font-size: 22px; }
+  header .sub { font-size: 13px; opacity: .8; margin-top: 2px; }
+  .tanggal { background: rgba(255,255,255,.15); padding: 8px 14px; border-radius: 8px; font-size: 14px; }
+  .tanggal b { color: #ffd27a; }
+  nav { background: #fff; border-bottom: 1px solid #dde3e2; padding: 0 32px; display: flex; gap: 4px; }
+  nav button { background: none; border: none; padding: 14px 18px; font-size: 15px; cursor: pointer; color: #4a5a5a; border-bottom: 3px solid transparent; }
+  nav button.aktif { color: #0f4c5c; font-weight: 600; border-bottom-color: #e8a33d; }
+  main { max-width: 1100px; margin: 28px auto; padding: 0 20px; }
+  .kartu { background: #fff; border: 1px solid #dde3e2; border-radius: 12px; padding: 24px 28px; margin-bottom: 24px; }
+  .judul-kartu { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; gap: 12px; flex-wrap: wrap; }
+  .judul-kartu h2 { margin: 0; font-size: 22px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { border: 1px solid #e1e6e5; padding: 11px 14px; text-align: left; }
+  th { background: #f4f7f6; font-weight: 600; }
+  tr:hover td { background: #fafcfb; }
+  .btn { border: none; border-radius: 6px; padding: 8px 14px; font-size: 14px; cursor: pointer; color: #fff; }
+  .btn:hover { filter: brightness(.93); }
+  .btn-utama { background: #0f4c5c; }
+  .btn-hijau { background: #2e8b57; }
+  .btn-oranye { background: #e8a33d; }
+  .btn-abu { background: #8a9696; }
+  .tgl { white-space: nowrap; }
+  .lencana { white-space: nowrap; display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 13px; font-weight: 600; }
+  .ok { background: #dff3e7; color: #1d6b3f; }
+  .habis { background: #fbe1e1; color: #a12b2b; }
+  .telat { background: #fff1d6; color: #9a5b00; }
+  .total { margin-top: 14px; color: #5d6b6b; }
+  input, select { padding: 9px 12px; border: 1px solid #c9d2d1; border-radius: 6px; font-size: 14px; }
+  .cari { width: 260px; }
+  .baris-form { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; }
+  .baris-form label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; }
+  .baris-form select { min-width: 280px; }
+  .kosong { text-align: center; color: #8a9696; padding: 20px; }
+  .layar { display: none; } .layar.aktif { display: block; }
+  /* modal */
+  .latar { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: none; align-items: center; justify-content: center; }
+  .latar.buka { display: flex; }
+  .modal { background: #fff; border-radius: 12px; padding: 24px; width: 420px; max-width: 92vw; }
+  .modal h3 { margin: 0 0 16px; }
+  .modal label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 12px; }
+  .modal input { width: 100%; margin-top: 6px; }
+  .modal .aksi { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+  /* notifikasi */
+  #notif { position: fixed; top: 18px; right: 18px; padding: 12px 18px; border-radius: 8px; color: #fff; font-size: 14px; display: none; max-width: 420px; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+  #notif.ok { background: #2e8b57; } #notif.gagal { background: #c0392b; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Sistem Peminjaman Buku Perpustakaan</h1>
+    <div class="sub">Kelompok 3 · ISP132 Pemrograman Berorientasi Objek</div>
+  </div>
+  <div class="tanggal">Hari ini: <b id="hariIni">-</b></div>
+</header>
+
+<nav>
+  <button class="aktif" data-layar="katalog">Katalog Buku</button>
+  <button data-layar="anggota">Anggota</button>
+  <button data-layar="peminjaman">Peminjaman</button>
+  <button data-layar="riwayat">Riwayat</button>
+</nav>
+
+<main>
+  <!-- KATALOG -->
+  <section id="katalog" class="layar aktif">
+    <div class="kartu">
+      <div class="judul-kartu">
+        <h2>Katalog Buku</h2>
+        <div style="display:flex; gap:10px">
+          <input id="cariBuku" class="cari" placeholder="Cari judul, penulis, atau ISBN...">
+          <button class="btn btn-utama" onclick="bukaModal('modalBuku')">+ Tambah Buku</button>
+        </div>
+      </div>
+      <table>
+        <thead><tr><th>No</th><th>ISBN</th><th>Judul</th><th>Penulis</th><th>Stok</th><th>Status</th><th>Aksi</th></tr></thead>
+        <tbody id="tabelBuku"></tbody>
+      </table>
+      <div class="total" id="totalBuku"></div>
+    </div>
+  </section>
+
+  <!-- ANGGOTA -->
+  <section id="anggota" class="layar">
+    <div class="kartu">
+      <div class="judul-kartu">
+        <h2>Data Anggota</h2>
+        <button class="btn btn-utama" onclick="bukaModal('modalAnggota')">+ Tambah Anggota</button>
+      </div>
+      <table>
+        <thead><tr><th>No</th><th>ID Anggota</th><th>Nama</th><th>Kontak</th></tr></thead>
+        <tbody id="tabelAnggota"></tbody>
+      </table>
+      <div class="total" id="totalAnggota"></div>
+    </div>
+  </section>
+
+  <!-- PEMINJAMAN -->
+  <section id="peminjaman" class="layar">
+    <div class="kartu">
+      <div class="judul-kartu"><h2>Pinjam Buku</h2></div>
+      <div class="baris-form">
+        <label>Anggota <select id="pilihAnggota"></select></label>
+        <label>Buku <select id="pilihBuku"></select></label>
+        <button class="btn btn-hijau" onclick="pinjam()">Pinjam</button>
+      </div>
+      <p class="total">Lama pinjam 7 hari. Denda Rp1.000 per hari keterlambatan. Maksimal 3 pinjaman aktif per anggota.</p>
+    </div>
+    <div class="kartu">
+      <div class="judul-kartu"><h2>Transaksi Aktif</h2></div>
+      <table>
+        <thead><tr><th>ID</th><th>Anggota</th><th>Buku</th><th>Tgl Pinjam</th><th>Jatuh Tempo</th><th>Keterangan</th><th>Aksi</th></tr></thead>
+        <tbody id="tabelAktif"></tbody>
+      </table>
+      <div class="total" id="totalAktif"></div>
+    </div>
+  </section>
+
+  <!-- RIWAYAT -->
+  <section id="riwayat" class="layar">
+    <div class="kartu">
+      <div class="judul-kartu">
+        <h2>Riwayat Transaksi</h2>
+        <select id="filterAnggota"></select>
+      </div>
+      <table>
+        <thead><tr><th>ID</th><th>Anggota</th><th>Buku</th><th>Pinjam</th><th>Jatuh Tempo</th><th>Kembali</th><th>Denda</th><th>Status</th></tr></thead>
+        <tbody id="tabelRiwayat"></tbody>
+      </table>
+      <div class="total" id="totalRiwayat"></div>
+    </div>
+  </section>
+</main>
+
+<!-- MODAL TAMBAH BUKU -->
+<div class="latar" id="modalBuku">
+  <div class="modal">
+    <h3>Tambah Buku</h3>
+    <label>ISBN <input id="fIsbn"></label>
+    <label>Judul <input id="fJudul"></label>
+    <label>Penulis <input id="fPenulis"></label>
+    <label>Jumlah eksemplar <input id="fStok" value="1"></label>
+    <div class="aksi">
+      <button class="btn btn-abu" onclick="tutupModal('modalBuku')">Batal</button>
+      <button class="btn btn-utama" onclick="simpanBuku()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL TAMBAH STOK -->
+<div class="latar" id="modalStok">
+  <div class="modal">
+    <h3>Tambah Stok</h3>
+    <p id="stokJudul" style="margin-top:0"></p>
+    <label>Jumlah tambahan <input id="fJumlah" value="1"></label>
+    <div class="aksi">
+      <button class="btn btn-abu" onclick="tutupModal('modalStok')">Batal</button>
+      <button class="btn btn-utama" onclick="simpanStok()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL TAMBAH ANGGOTA -->
+<div class="latar" id="modalAnggota">
+  <div class="modal">
+    <h3>Tambah Anggota</h3>
+    <label>ID Anggota <input id="fIdAnggota" placeholder="contoh: A004"></label>
+    <label>Nama <input id="fNama"></label>
+    <label>Kontak <input id="fKontak"></label>
+    <div class="aksi">
+      <button class="btn btn-abu" onclick="tutupModal('modalAnggota')">Batal</button>
+      <button class="btn btn-utama" onclick="simpanAnggota()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<div id="notif"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const rupiah = n => "Rp" + Number(n).toLocaleString("id-ID");
+const aman = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let isbnStok = "";
+
+async function ambil(url) { return (await fetch(url)).json(); }
+async function kirim(url, data) {
+  const r = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(data)});
+  const hasil = await r.json();
+  notif(hasil);
+  await muatSemua();
+  return hasil;
+}
+function notif(hasil) {
+  const n = $("notif");
+  n.textContent = (hasil.berhasil ? "✔ " : "✖ ") + hasil.pesan;
+  n.className = hasil.berhasil ? "ok" : "gagal";
+  n.style.display = "block";
+  clearTimeout(n._t); n._t = setTimeout(() => n.style.display = "none", 4000);
+}
+function bukaModal(id) { $(id).classList.add("buka"); const i = $(id).querySelector("input"); if (i) i.focus(); }
+function tutupModal(id) { $(id).classList.remove("buka"); $(id).querySelectorAll("input").forEach(i => i.value = i.id === "fStok" || i.id === "fJumlah" ? "1" : ""); }
+
+// ---- navigasi ----
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.remove("aktif"));
+  document.querySelectorAll(".layar").forEach(x => x.classList.remove("aktif"));
+  b.classList.add("aktif"); $(b.dataset.layar).classList.add("aktif");
+});
+
+// ---- katalog ----
+async function muatBuku() {
+  const daftar = await ambil("/api/buku?cari=" + encodeURIComponent($("cariBuku").value));
+  $("tabelBuku").innerHTML = daftar.length ? daftar.map((b, i) => `
+    <tr><td>${i + 1}</td><td>${aman(b.isbn)}</td><td>${aman(b.judul)}</td><td>${aman(b.penulis)}</td>
+    <td>${b.stok_tersedia} / ${b.stok}</td>
+    <td><span class="lencana ${b.status === "tersedia" ? "ok" : "habis"}">${b.status}</span></td>
+    <td><button class="btn btn-oranye" data-isbn="${aman(b.isbn)}" data-judul="${aman(b.judul)}" onclick="bukaStok(this)">+ Stok</button></td></tr>`).join("")
+    : `<tr><td colspan="7" class="kosong">Belum ada buku</td></tr>`;
+  $("totalBuku").textContent = "Total judul: " + daftar.length;
+  $("pilihBuku").innerHTML = `<option value="">-- pilih buku --</option>` + daftar.map(b =>
+    `<option value="${aman(b.isbn)}">${aman(b.judul)} (stok ${b.stok_tersedia}/${b.stok})</option>`).join("");
+}
+$("cariBuku").oninput = muatBuku;
+function simpanBuku() {
+  kirim("/api/buku", {isbn: $("fIsbn").value, judul: $("fJudul").value, penulis: $("fPenulis").value, stok: $("fStok").value})
+    .then(h => { if (h.berhasil) tutupModal("modalBuku"); });
+}
+function bukaStok(tombol) { isbnStok = tombol.dataset.isbn; $("stokJudul").textContent = tombol.dataset.judul; bukaModal("modalStok"); }
+function simpanStok() {
+  kirim("/api/buku/stok", {isbn: isbnStok, jumlah: $("fJumlah").value})
+    .then(h => { if (h.berhasil) tutupModal("modalStok"); });
+}
+
+// ---- anggota ----
+async function muatAnggota() {
+  const daftar = await ambil("/api/anggota");
+  $("tabelAnggota").innerHTML = daftar.length ? daftar.map((a, i) => `
+    <tr><td>${i + 1}</td><td>${aman(a.id_anggota)}</td><td>${aman(a.nama)}</td><td>${aman(a.kontak) || "-"}</td></tr>`).join("")
+    : `<tr><td colspan="4" class="kosong">Belum ada anggota</td></tr>`;
+  $("totalAnggota").textContent = "Total anggota: " + daftar.length;
+  const opsi = daftar.map(a => `<option value="${aman(a.id_anggota)}">${aman(a.id_anggota)} - ${aman(a.nama)}</option>`).join("");
+  $("pilihAnggota").innerHTML = `<option value="">-- pilih anggota --</option>` + opsi;
+  const f = $("filterAnggota").value;
+  $("filterAnggota").innerHTML = `<option value="">Semua anggota</option>` + opsi;
+  $("filterAnggota").value = f;
+}
+function simpanAnggota() {
+  kirim("/api/anggota", {id_anggota: $("fIdAnggota").value, nama: $("fNama").value, kontak: $("fKontak").value})
+    .then(h => { if (h.berhasil) tutupModal("modalAnggota"); });
+}
+
+// ---- peminjaman ----
+function pinjam() { kirim("/api/pinjam", {id_anggota: $("pilihAnggota").value, isbn: $("pilihBuku").value}); }
+function kembalikan(id) { kirim("/api/kembali", {id_transaksi: id}); }
+async function muatAktif() {
+  const daftar = await ambil("/api/transaksi/aktif");
+  $("tabelAktif").innerHTML = daftar.length ? daftar.map(t => `
+    <tr><td>${aman(t.id_transaksi)}</td><td>${aman(t.nama_anggota)}</td><td>${aman(t.judul)}</td>
+    <td class="tgl">${t.tanggal_pinjam}</td><td class="tgl">${t.jatuh_tempo}</td>
+    <td>${t.hari_terlambat > 0 ? `<span class="lencana telat">terlambat ${t.hari_terlambat} hari (${rupiah(t.hari_terlambat * 1000)})</span>`
+                               : `<span class="lencana ok">belum jatuh tempo</span>`}</td>
+    <td><button class="btn btn-hijau" data-id="${aman(t.id_transaksi)}" onclick="kembalikan(this.dataset.id)">Kembalikan</button></td></tr>`).join("")
+    : `<tr><td colspan="7" class="kosong">Tidak ada buku yang sedang dipinjam</td></tr>`;
+  $("totalAktif").textContent = "Sedang dipinjam: " + daftar.length;
+}
+
+// ---- riwayat ----
+async function muatRiwayat() {
+  const daftar = await ambil("/api/transaksi?anggota=" + encodeURIComponent($("filterAnggota").value));
+  $("tabelRiwayat").innerHTML = daftar.length ? daftar.map(t => `
+    <tr><td>${aman(t.id_transaksi)}</td><td>${aman(t.nama_anggota)}</td><td>${aman(t.judul)}</td>
+    <td class="tgl">${t.tanggal_pinjam}</td><td class="tgl">${t.jatuh_tempo}</td><td class="tgl">${t.tanggal_kembali || "-"}</td>
+    <td class="tgl">${t.denda ? rupiah(t.denda) : "-"}</td>
+    <td><span class="lencana ${t.status === "selesai" ? "ok" : "telat"}">${t.status}</span></td></tr>`).join("")
+    : `<tr><td colspan="8" class="kosong">Belum ada transaksi</td></tr>`;
+  const totalDenda = daftar.reduce((s, t) => s + t.denda, 0);
+  $("totalRiwayat").textContent = `Total transaksi: ${daftar.length} · Total denda: ${rupiah(totalDenda)}`;
+}
+$("filterAnggota").onchange = muatRiwayat;
+
+async function muatSemua() {
+  $("hariIni").textContent = (await ambil("/api/info")).hari_ini;
+  await muatAnggota();
+  await Promise.all([muatBuku(), muatAktif(), muatRiwayat()]);
+}
+document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll(".latar.buka").forEach(m => tutupModal(m.id)); });
+muatSemua();
+</script>
+</body>
+</html>
